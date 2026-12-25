@@ -1,4 +1,4 @@
-# rhea
+# rhea <img src="man/figures/logo.png" align="right" height="139" alt="rhea hex logo" />
 
 Helper utilities and an S7 session interface for driving the
 [Dodo](https://github.com/b-rodrigues/dodo) Stata-compatible runtime from R.
