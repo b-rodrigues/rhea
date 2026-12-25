@@ -1,0 +1,15 @@
+Package: rhea
+Title: Helper Utilities for Testing the Dodo Stata Runtime
+Version: 0.0.0.9000
+Authors@R: person("Bruno", "Rodrigues", email = "brodriguesco@protonmail.com", role = c("aut", "cre"))
+Description: Reusable helpers for comparing outputs from the Dodo Stata
+    runtime against Stata ground truth using R, haven, jsonlite, and
+    testthat.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2
+Imports:
+    haven,
+    jsonlite,
+    testthat
