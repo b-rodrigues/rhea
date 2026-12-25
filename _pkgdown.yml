@@ -1,0 +1,20 @@
+url: https://b-rodrigues.github.io/rhea/
+template:
+  bootstrap: 5
+
+reference:
+  - title: "Session interface"
+    desc: "Drive a persistent Dodo REPL session and inspect its results."
+    contents:
+      - DodoSession
+
+  - title: "Running Dodo"
+    desc: "Locate the Dodo executable and run scripts non-interactively."
+    contents:
+      - dodo_bin
+      - run_dodo
+
+  - title: "Testing helpers"
+    desc: "Compare Dodo outputs against Stata ground truth in testthat tests."
+    contents:
+      - compare_dta

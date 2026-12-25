@@ -6,7 +6,7 @@ Description: Reusable helpers and an S7 session interface for driving the
     Dodo Stata runtime from R, plus utilities for comparing Dodo outputs and
     data files against Stata ground truth using haven, jsonlite, and testthat.
 License: EUPL-1.2 | file LICENSE
-URL: https://github.com/b-rodrigues/rhea
+URL: https://github.com/b-rodrigues/rhea, https://b-rodrigues.github.io/rhea/
 BugReports: https://github.com/b-rodrigues/rhea/issues
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)

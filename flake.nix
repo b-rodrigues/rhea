@@ -29,6 +29,7 @@
             knitr
             languageserver
             lintr
+            pkgdown
             processx
             rhub
             rmarkdown
@@ -36,7 +37,8 @@
             styler
             sys
             testthat
-            urlchecker;
+            urlchecker
+            usethis;
         };
 
         tex = pkgs.texliveSmall.withPackages (ps: with ps; [
