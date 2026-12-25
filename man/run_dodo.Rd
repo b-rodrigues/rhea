@@ -51,3 +51,15 @@ A list with elements \code{status} (integer), \code{output} (combined string),
 \code{run_oracle_case()} and \code{run_do_string()} also include \code{workdir},
 which the caller is responsible for removing when no longer needed.
 }
+\examples{
+\dontrun{
+df <- data.frame(id = 1:3, x = c(10, 20, 30))
+res <- run_do_string(
+  "use input.dta, clear\nsummarize x\nsave out.dta, replace",
+  input_df = df
+)
+on.exit(unlink(res$workdir, recursive = TRUE), add = TRUE)
+res$status
+expect_dta_matches_df(file.path(res$workdir, "out.dta"), df)
+}
+}

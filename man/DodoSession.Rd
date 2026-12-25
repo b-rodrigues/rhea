@@ -76,3 +76,23 @@ an absolute path inside \code{workdir} and reading it back via
 run or after the session is closed raises an error rather than returning stale
 data or respawning a process.
 }
+\examples{
+\dontrun{
+s <- dodo_session()
+on.exit(dodo_close(s), add = TRUE)
+
+res <- s$cmd("
+  clear
+  set obs 5
+  gen x = _n
+  summarize x
+")
+res$ok
+res$text
+res$data
+
+s$put(data.frame(a = 1:3, b = c("x", "y", "z")))
+s$data
+s$close()
+}
+}

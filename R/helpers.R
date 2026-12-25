@@ -1,6 +1,13 @@
 # Reusable helpers for comparing Dodo outputs against Stata ground truth using
 # R + haven (ReadStat) + testthat.
 
+#' Locate the Dodo repository root
+#'
+#' Walks upward from the current working directory until `Cargo.toml` is found.
+#'
+#' @return A normalized character path to the repository root.
+#' @rdname dodo_bin
+#' @export
 repo_root <- function() {
   # Walk upward from current working directory until Cargo.toml is found.
   dir <- normalizePath(getwd(), mustWork = TRUE)
@@ -16,6 +23,13 @@ repo_root <- function() {
   }
 }
 
+#' Locate the Dodo executable
+#'
+#' Checks `DODO_BIN`, then `dodo` on `PATH`, then `target/debug/dodo` and
+#' `target/release/dodo` under [repo_root()].
+#'
+#' @return A normalized character path to the `dodo` executable.
+#' @export
 dodo_bin <- function() {
   env_bin <- Sys.getenv("DODO_BIN", unset = "")
   if (nzchar(env_bin)) {
@@ -49,6 +63,18 @@ dodo_bin <- function() {
   )
 }
 
+#' Run Dodo non-interactively on a `.do` file
+#'
+#' Executes `dodo run` via `processx::run()`.
+#'
+#' @param script Path to a `.do` file.
+#' @param workdir Working directory passed to `dodo run --workdir`.
+#' @param ignore_cd Logical; pass `--ignore-cd` when `TRUE`.
+#' @param username Optional string passed to `--username`.
+#' @param quiet Logical; pass `--quiet` when `TRUE`.
+#' @param extra_args Additional command-line arguments passed to `dodo run`.
+#' @return A list with `status`, `output`, `lines`, `stdout`, and `stderr`.
+#' @export
 run_dodo <- function(script,
                      workdir,
                      ignore_cd = TRUE,
@@ -95,8 +121,15 @@ run_dodo <- function(script,
   )
 }
 
-# Run a command-level oracle fixture directory (tests/<command>/<case>/) in an
-# isolated temporary working directory so fixture files are never mutated.
+#' Run a command-level oracle fixture directory in an isolated temp workdir
+#'
+#' @param case_dir Fixture directory containing `input.do` and optional `input.dta`.
+#' @param ignore_cd Logical; pass `--ignore-cd` when `TRUE`.
+#' @param username Optional string passed to `--username`.
+#' @param quiet Logical; pass `--quiet` when `TRUE`.
+#' @return A list from [run_dodo()] plus `workdir` (caller must clean up).
+#' @rdname run_dodo
+#' @export
 run_oracle_case <- function(case_dir,
                             ignore_cd = TRUE,
                             username = NULL,
@@ -131,8 +164,17 @@ run_oracle_case <- function(case_dir,
   res
 }
 
-# Run an inline Stata .do script in a fresh temp workdir, optionally seeding
-# input.dta from an R data.frame. Returns run_dodo() result plus $workdir.
+#' Run an inline Stata `.do` script in a fresh temp workdir
+#'
+#' @param code Character vector of Stata commands.
+#' @param input_df Optional data frame written to `input_name` via `haven::write_dta()`.
+#' @param input_name Relative file name for seeding `input_df`.
+#' @param ignore_cd Logical; pass `--ignore-cd` when `TRUE`.
+#' @param username Optional string passed to `--username`.
+#' @param quiet Logical; pass `--quiet` when `TRUE`.
+#' @return A list from [run_dodo()] plus `workdir` (caller must clean up).
+#' @rdname run_dodo
+#' @export
 run_do_string <- function(code,
                           input_df = NULL,
                           input_name = "input.dta",
@@ -171,7 +213,16 @@ run_do_string <- function(code,
   res
 }
 
-# Compare an actual .dta file against an expected R data.frame (written via haven).
+#' Compare a `.dta` file against an expected R data frame
+#'
+#' @param actual_path Path to the actual `.dta` file.
+#' @param expected_df Expected R data frame written to a temporary `.dta` file.
+#' @param tolerance Numeric comparison tolerance; `0` requires exact equality.
+#' @param check_labels Logical; compare dataset, variable, and value labels.
+#' @param check_formats Logical; compare Stata display formats.
+#' @return Character vector of differences, invisibly.
+#' @rdname compare_dta
+#' @export
 expect_dta_matches_df <- function(actual_path,
                                   expected_df,
                                   tolerance = 0,
@@ -189,8 +240,15 @@ expect_dta_matches_df <- function(actual_path,
   )
 }
 
-# Logical comparison of two .dta files read independently via haven (ReadStat).
-# Returns a character vector of differences (empty when identical).
+#' Compare two `.dta` files read via `haven` (ReadStat)
+#'
+#' @param actual_path Path to the actual `.dta` file.
+#' @param expected_path Path to the expected `.dta` file.
+#' @param tolerance Numeric comparison tolerance; `0` requires exact equality.
+#' @param check_labels Logical; compare dataset, variable, and value labels.
+#' @param check_formats Logical; compare Stata display formats.
+#' @return A character vector of differences (empty when identical).
+#' @export
 compare_dta <- function(actual_path,
                         expected_path,
                         tolerance = 0,
@@ -341,7 +399,16 @@ compare_dta <- function(actual_path,
   diffs
 }
 
-# Single-expectation wrapper around compare_dta() for testthat.
+#' Testthat expectation wrapper around [compare_dta()]
+#'
+#' @param actual_path Path to the actual `.dta` file.
+#' @param expected_path Path to the expected `.dta` file.
+#' @param tolerance Numeric comparison tolerance; `0` requires exact equality.
+#' @param check_labels Logical; compare dataset, variable, and value labels.
+#' @param check_formats Logical; compare Stata display formats.
+#' @return Character vector of differences, invisibly.
+#' @rdname compare_dta
+#' @export
 expect_dta_equal <- function(actual_path,
                              expected_path,
                              tolerance = 0,
@@ -361,6 +428,14 @@ expect_dta_equal <- function(actual_path,
   invisible(diffs)
 }
 
+#' Compare two JSON result files
+#'
+#' @param actual_path Path to the actual JSON file.
+#' @param expected_path Path to the expected JSON file.
+#' @param tolerance Numeric comparison tolerance; `0` requires exact equality.
+#' @return The `testthat` expectation result.
+#' @rdname compare_dta
+#' @export
 expect_results_json_equal <- function(actual_path, expected_path, tolerance = 0) {
   actual <- jsonlite::fromJSON(actual_path, simplifyVector = TRUE)
   expected <- jsonlite::fromJSON(expected_path, simplifyVector = TRUE)

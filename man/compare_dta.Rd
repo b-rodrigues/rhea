@@ -49,3 +49,23 @@ identical). \code{expect_dta_equal()} and \code{expect_dta_matches_df()} return
 that vector invisibly after asserting equality. \code{expect_results_json_equal()}
 returns the \code{testthat} expectation result.
 }
+\examples{
+df <- data.frame(id = 1:3, value = c(1.5, 2.5, 3.5))
+p1 <- tempfile(fileext = ".dta")
+p2 <- tempfile(fileext = ".dta")
+haven::write_dta(df, p1)
+haven::write_dta(df, p2)
+
+compare_dta(p1, p2)
+expect_dta_equal(p1, p2)
+expect_dta_matches_df(p1, df)
+
+unlink(c(p1, p2))
+
+a <- tempfile(fileext = ".json")
+b <- tempfile(fileext = ".json")
+jsonlite::write_json(list(value = 1, name = "a"), a, auto_unbox = TRUE)
+jsonlite::write_json(list(value = 1, name = "a"), b, auto_unbox = TRUE)
+expect_results_json_equal(a, b)
+unlink(c(a, b))
+}

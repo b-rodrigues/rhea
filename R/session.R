@@ -1,5 +1,14 @@
 # S7-based session interface for driving the Dodo Stata runtime from R.
 
+#' S7 class representing a persistent Dodo REPL session
+#'
+#' @param workdir Working directory for the Dodo session.
+#' @param binary Path to the `dodo` executable.
+#' @param timeout Seconds to wait for startup and each command.
+#' @param state Internal session environment.
+#' @return A `DodoSession` S7 object.
+#' @name DodoSession
+#' @export
 DodoSession <- S7::new_class(
   "DodoSession",
   package = "rhea",
@@ -11,6 +20,18 @@ DodoSession <- S7::new_class(
   )
 )
 
+#' S7 class representing the result of a Dodo session command
+#'
+#' @param command Command string executed in the session.
+#' @param output Character vector of captured output lines.
+#' @param text Single string formed by collapsing `output` with newlines.
+#' @param ok Logical indicating whether stderr was empty.
+#' @param error Captured stderr text when `ok` is `FALSE`.
+#' @param state Internal session environment.
+#' @param version Integer session command counter at the time the result was created.
+#' @return A `DodoResult` S7 object.
+#' @rdname DodoSession
+#' @export
 DodoResult <- S7::new_class(
   "DodoResult",
   package = "rhea",
@@ -25,8 +46,32 @@ DodoResult <- S7::new_class(
   )
 )
 
+#' Execute a Stata command in a Dodo session
+#'
+#' @param session A `DodoSession` object.
+#' @param ... Arguments passed to methods (e.g. `command` for `cmd()`).
+#' @return A `DodoResult` object.
+#' @rdname DodoSession
+#' @export
 cmd <- S7::new_generic("cmd", "session")
+
+#' Load an R data frame into a Dodo session
+#'
+#' @param session A `DodoSession` object.
+#' @param ... Arguments passed to methods (e.g. `data` and optional `name`).
+#' @return A `DodoResult` object.
+#' @rdname DodoSession
+#' @export
 put <- S7::new_generic("put", "session")
+
+#' Snapshot the active dataset from a Dodo session
+#'
+#' @param session A `DodoSession` object.
+#' @param ... Additional arguments passed to methods.
+#' @return A tibble/data frame read via `haven::read_dta()`, or `NULL` if no
+#'   dataset is loaded.
+#' @rdname DodoSession
+#' @export
 dodo_data <- S7::new_generic("dodo_data", "session")
 
 validate_stata_path <- function(path, arg = "path") {
@@ -381,6 +426,7 @@ S7::method(print, DodoResult) <- function(x, ...) {
 #' @param timeout Seconds to wait for each command.
 #' @return A `DodoSession` S7 object. Call `session$cmd("...")` to run commands,
 #'   `session$data` to read the current dataset, and `session$close()` to stop.
+#' @rdname DodoSession
 #' @export
 dodo_session <- function(workdir = tempdir(), binary = NULL, timeout = 60) {
   if (is.null(binary)) {
@@ -432,6 +478,7 @@ dodo_session <- function(workdir = tempdir(), binary = NULL, timeout = 60) {
 #'
 #' @param session A `DodoSession` object.
 #' @return The session, invisibly.
+#' @rdname DodoSession
 #' @export
 dodo_close <- function(session) {
   state <- session@state
@@ -467,6 +514,7 @@ S7::method(put, DodoSession) <- function(session, data, name = "rhea_data.dta") 
 #' @param name File name (relative to the session workdir, or absolute) used
 #'   to transfer the data.
 #' @return A `DodoResult` from loading the data.
+#' @rdname DodoSession
 #' @export
 dodo_put <- function(session, data, name = "rhea_data.dta") {
   put(session, data, name)
