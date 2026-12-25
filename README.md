@@ -1,7 +1,44 @@
 # rhea
 
-Helper utilities for testing the [Dodo](https://github.com/b-rodrigues/dodo)
-Stata-compatible runtime in R with `haven`, `jsonlite`, and `testthat`.
+Helper utilities and an S7 session interface for driving the
+[Dodo](https://github.com/b-rodrigues/dodo) Stata-compatible runtime from R.
+
+## Session API
+
+`dodo_session()` starts a persistent Dodo REPL process. Send commands with
+`$cmd()` and explore the returned `DodoResult` object in R:
+
+```r
+library(rhea)
+
+s <- dodo_session()
+res <- s$cmd("
+  clear
+  set obs 5
+  gen x = _n
+  summarize x
+")
+
+res$ok        # TRUE / FALSE
+res$error     # error text when ok is FALSE
+res$output    # character vector of output lines
+res$text      # single output string
+res$data      # current dataset as a data frame (via haven)
+
+s$data        # dataset snapshot without running another command
+s$history     # commands sent in this session
+s$close()     # stop the Dodo REPL process
+```
+
+R data frames can be loaded directly into the session:
+
+```r
+dodo_put(s, data.frame(x = 1:3, y = c("a", "b", "c")))
+```
+
+The existing `run_dodo()`, `run_do_string()`, `run_oracle_case()`,
+`expect_dta_equal()`, `expect_dta_matches_df()`, and `expect_results_json_equal()`
+helpers remain available for test fixtures and `.dta` comparisons.
 
 ## Development environment
 

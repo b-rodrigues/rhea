@@ -9,13 +9,16 @@ let
       codemetar
       devtools
       diffviewer
+      haven
       httr
       jsonlite
       knitr
       languageserver
       lintr
+      processx
       rhub
       rmarkdown
+      S7
       styler
       sys
       testthat
