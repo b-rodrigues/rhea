@@ -1,0 +1,9 @@
+pandoc: 3.8.3
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  getting-started: getting-started.html
+last_built: 2026-12-25T20:57Z
+urls:
+  reference: https://b-rodrigues.github.io/rhea/reference
+  article: https://b-rodrigues.github.io/rhea/articles

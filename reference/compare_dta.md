@@ -1,0 +1,93 @@
+# Compare Stata DTA and JSON outputs
+
+Utilities and `testthat` expectations for comparing `.dta` files (via
+[`haven::read_dta()`](https://haven.tidyverse.org/reference/read_dta.html))
+and JSON result files (via
+[`jsonlite::fromJSON()`](https://rdrr.io/pkg/jsonlite/man/fromJSON.html)).
+
+## Usage
+
+``` r
+compare_dta(
+  actual_path,
+  expected_path,
+  tolerance = 0,
+  check_labels = TRUE,
+  check_formats = TRUE
+)
+
+expect_dta_equal(
+  actual_path,
+  expected_path,
+  tolerance = 0,
+  check_labels = TRUE,
+  check_formats = TRUE
+)
+
+expect_dta_matches_df(
+  actual_path,
+  expected_df,
+  tolerance = 0,
+  check_labels = TRUE,
+  check_formats = FALSE
+)
+
+expect_results_json_equal(actual_path, expected_path, tolerance = 0)
+```
+
+## Arguments
+
+- actual_path:
+
+  Path to the actual `.dta` or JSON file.
+
+- expected_path:
+
+  Path to the expected `.dta` or JSON file.
+
+- expected_df:
+
+  Expected R data frame written to a temporary `.dta` file.
+
+- tolerance:
+
+  Numeric comparison tolerance; `0` requires exact equality.
+
+- check_labels:
+
+  Logical; compare dataset, variable, and value labels.
+
+- check_formats:
+
+  Logical; compare Stata display formats.
+
+## Value
+
+`compare_dta()` returns a character vector of differences (empty when
+identical). `expect_dta_equal()` and `expect_dta_matches_df()` return
+that vector invisibly after asserting equality.
+`expect_results_json_equal()` returns the `testthat` expectation result.
+
+## Examples
+
+``` r
+df <- data.frame(id = 1:3, value = c(1.5, 2.5, 3.5))
+p1 <- tempfile(fileext = ".dta")
+p2 <- tempfile(fileext = ".dta")
+haven::write_dta(df, p1)
+haven::write_dta(df, p2)
+
+compare_dta(p1, p2)
+#> character(0)
+expect_dta_equal(p1, p2)
+expect_dta_matches_df(p1, df)
+
+unlink(c(p1, p2))
+
+a <- tempfile(fileext = ".json")
+b <- tempfile(fileext = ".json")
+jsonlite::write_json(list(value = 1, name = "a"), a, auto_unbox = TRUE)
+jsonlite::write_json(list(value = 1, name = "a"), b, auto_unbox = TRUE)
+expect_results_json_equal(a, b)
+unlink(c(a, b))
+```
