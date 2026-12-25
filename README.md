@@ -30,11 +30,18 @@ s$history     # commands sent in this session
 s$close()     # stop the Dodo REPL process
 ```
 
-R data frames can be loaded directly into the session:
+R data frames can be loaded directly into the session with `session$put()`
+(or `put()` / `dodo_put()`):
 
 ```r
-dodo_put(s, data.frame(x = 1:3, y = c("a", "b", "c")))
+df <- data.frame(x = 1:3, y = c("a", "b", "c"))
+s$put(df)
+# or: put(s, df)
+# or: dodo_put(s, df)
 ```
+
+A GitHub Actions workflow builds Dodo from source and runs the package tests
+against the real binary.
 
 The existing `run_dodo()`, `run_do_string()`, `run_oracle_case()`,
 `expect_dta_equal()`, `expect_dta_matches_df()`, and `expect_results_json_equal()`

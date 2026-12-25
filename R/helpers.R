@@ -19,17 +19,27 @@ repo_root <- function() {
 dodo_bin <- function() {
   env_bin <- Sys.getenv("DODO_BIN", unset = "")
   if (nzchar(env_bin)) {
+    if (!file.exists(env_bin)) {
+      stop("DODO_BIN points to a missing file: ", env_bin)
+    }
     return(normalizePath(env_bin, mustWork = TRUE))
   }
 
-  root <- repo_root()
-  candidates <- c(
-    file.path(root, "target", "debug", "dodo"),
-    file.path(root, "target", "release", "dodo")
-  )
-  for (path in candidates) {
-    if (file.exists(path)) {
-      return(normalizePath(path, mustWork = TRUE))
+  on_path <- Sys.which("dodo")
+  if (nzchar(on_path)) {
+    return(unname(on_path))
+  }
+
+  root <- tryCatch(repo_root(), error = function(e) NULL)
+  if (!is.null(root)) {
+    candidates <- c(
+      file.path(root, "target", "debug", "dodo"),
+      file.path(root, "target", "release", "dodo")
+    )
+    for (path in candidates) {
+      if (file.exists(path)) {
+        return(normalizePath(path, mustWork = TRUE))
+      }
     }
   }
 

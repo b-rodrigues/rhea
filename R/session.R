@@ -23,6 +23,7 @@ DodoResult <- S7::new_class(
 )
 
 cmd <- S7::new_generic("cmd", "session")
+put <- S7::new_generic("put", "session")
 dodo_data <- S7::new_generic("dodo_data", "session")
 
 # Start a persistent Dodo REPL process for a session.
@@ -180,6 +181,9 @@ S7::method(`$`, DodoSession) <- function(x, name) {
   if (name == "cmd") {
     return(function(command) cmd(x, command))
   }
+  if (name == "put") {
+    return(function(data, name = "rhea_data.dta") put(x, data, name))
+  }
   if (name == "data") {
     return(dodo_data(x))
   }
@@ -283,6 +287,12 @@ dodo_close <- function(session) {
   invisible(session)
 }
 
+S7::method(put, DodoSession) <- function(session, data, name = "rhea_data.dta") {
+  path <- file.path(session@workdir, name)
+  haven::write_dta(as.data.frame(data), path)
+  session$cmd(sprintf('use "%s", clear', name))
+}
+
 #' Load an R data frame into a Dodo session
 #'
 #' @param session A `DodoSession` object.
@@ -292,7 +302,5 @@ dodo_close <- function(session) {
 #' @return A `DodoResult` from loading the data.
 #' @export
 dodo_put <- function(session, data, name = "rhea_data.dta") {
-  path <- file.path(session@workdir, name)
-  haven::write_dta(as.data.frame(data), path)
-  session$cmd(sprintf('use "%s", clear', name))
+  put(session, data, name)
 }
