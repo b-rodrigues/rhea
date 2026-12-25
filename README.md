@@ -5,15 +5,8 @@ Helper utilities and an S7 session interface for driving the
 
 ## Installation
 
-Install from GitHub:
-
-```r
-# install.packages("pak")
-pak::pak("b-rodrigues/rhea")
-# or: remotes::install_github("b-rodrigues/rhea")
-```
-
-Requires `S7 (>= 1.0.0)`.
+`rhea` is not on CRAN yet and must be installed from GitHub
+(`https://github.com/b-rodrigues/rhea`). Requires `S7 (>= 1.0.0)`.
 
 ## Development environment (Nix flake)
 
