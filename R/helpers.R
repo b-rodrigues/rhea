@@ -56,29 +56,42 @@ run_dodo <- function(script,
                      quiet = TRUE,
                      extra_args = character()) {
   bin <- dodo_bin()
-  args <- c("run", shQuote(normalizePath(script, mustWork = TRUE)), "--workdir", shQuote(workdir))
+  script_path <- normalizePath(script, mustWork = TRUE)
+  workdir_path <- normalizePath(workdir, mustWork = TRUE)
+  args <- c("run", script_path, "--workdir", workdir_path)
   if (isTRUE(ignore_cd)) {
     args <- c(args, "--ignore-cd")
   }
   if (!is.null(username)) {
+    if (!is.character(username) || length(username) != 1L || is.na(username)) {
+      stop("`username` must be NULL or a single non-NA character string.", call. = FALSE)
+    }
     args <- c(args, "--username", username)
   }
   if (isTRUE(quiet)) {
     args <- c(args, "--quiet")
   }
-  args <- c(args, extra_args)
-
-  out <- suppressWarnings(
-    system2(bin, args = args, stdout = TRUE, stderr = TRUE)
-  )
-  status <- attr(out, "status")
-  if (is.null(status)) {
-    status <- 0L
+  if (length(extra_args)) {
+    args <- c(args, as.character(extra_args))
   }
+
+  res <- processx::run(bin, args = args, error_on_status = FALSE)
+  split_lines <- function(txt) {
+    if (!nzchar(txt)) {
+      return(character())
+    }
+    strsplit(sub("\r?\n$", "", txt), "\r?\n", perl = TRUE)[[1]]
+  }
+  stdout_lines <- split_lines(res$stdout)
+  stderr_lines <- split_lines(res$stderr)
+  all_lines <- c(stdout_lines, stderr_lines)
+
   list(
-    status = as.integer(status),
-    output = paste(out, collapse = "\n"),
-    lines = as.character(out)
+    status = as.integer(res$status),
+    output = paste(all_lines, collapse = "\n"),
+    lines = all_lines,
+    stdout = res$stdout,
+    stderr = res$stderr
   )
 }
 
@@ -95,11 +108,16 @@ run_oracle_case <- function(case_dir,
   }
 
   workdir <- tempfile("dodo-oracle-")
-  dir.create(workdir, recursive = TRUE)
+  if (!dir.create(workdir, recursive = TRUE, showWarnings = FALSE)) {
+    stop("Could not create temporary workdir: ", workdir)
+  }
 
   input_dta <- file.path(case_dir, "input.dta")
   if (file.exists(input_dta)) {
-    file.copy(input_dta, file.path(workdir, "input.dta"))
+    if (!file.copy(input_dta, file.path(workdir, "input.dta"))) {
+      unlink(workdir, recursive = TRUE)
+      stop("Failed to copy input.dta to temporary workdir: ", input_dta)
+    }
   }
 
   res <- run_dodo(
@@ -121,11 +139,22 @@ run_do_string <- function(code,
                           ignore_cd = TRUE,
                           username = "dodo",
                           quiet = TRUE) {
+  if (!is.character(code)) {
+    stop("`code` must be a character vector.", call. = FALSE)
+  }
   workdir <- tempfile("dodo-test-")
-  dir.create(workdir, recursive = TRUE)
+  if (!dir.create(workdir, recursive = TRUE, showWarnings = FALSE)) {
+    stop("Could not create temporary workdir: ", workdir)
+  }
 
   if (!is.null(input_df)) {
-    haven::write_dta(input_df, file.path(workdir, input_name))
+    input_path <- file.path(workdir, input_name)
+    parent <- dirname(input_path)
+    if (!dir.exists(parent) && !dir.create(parent, recursive = TRUE, showWarnings = FALSE)) {
+      unlink(workdir, recursive = TRUE)
+      stop("Could not create directory for input_name: ", parent)
+    }
+    haven::write_dta(as.data.frame(input_df), input_path)
   }
 
   script_path <- file.path(workdir, "test.do")
@@ -228,7 +257,13 @@ compare_dta <- function(actual_path,
       a_vallab <- attr(a_col, "labels", exact = TRUE)
       e_vallab <- attr(e_col, "labels", exact = TRUE)
       if (!identical(a_vallab, e_vallab)) {
-        diffs <- c(diffs, sprintf("Value labels differ for '%s'", col_name))
+        diffs <- c(
+          diffs,
+          sprintf(
+            "Value labels differ for '%s': actual %s vs expected %s",
+            col_name, deparse1(a_vallab), deparse1(e_vallab)
+          )
+        )
       }
     }
 
@@ -255,19 +290,32 @@ compare_dta <- function(actual_path,
       next
     }
 
-    if (is.numeric(e_raw) && is.numeric(a_raw)) {
+    a_num <- is.numeric(a_raw)
+    e_num <- is.numeric(e_raw)
+    if (a_num != e_num) {
+      diffs <- c(
+        diffs,
+        sprintf(
+          "Column types differ for '%s': actual %s vs expected %s",
+          col_name, typeof(a_raw), typeof(e_raw)
+        )
+      )
+      next
+    }
+
+    if (e_num) {
       if (!identical(haven::na_tag(a_raw), haven::na_tag(e_raw))) {
         diffs <- c(diffs, sprintf("Extended missing value tags (.a..z) differ for '%s'", col_name))
       }
     }
 
     non_na <- !is.na(e_raw)
-    if (is.numeric(e_raw) && is.numeric(a_raw)) {
+    if (e_num) {
       a_vals <- as.numeric(a_raw[non_na])
       e_vals <- as.numeric(e_raw[non_na])
       if (tolerance == 0) {
         if (!identical(a_vals, e_vals)) {
-          max_diff <- if (length(a_vals) > 0) max(abs(a_vals - e_vals)) else NA_real_
+          max_diff <- max(abs(a_vals - e_vals))
           diffs <- c(
             diffs,
             sprintf("Numeric values differ (exact) for '%s' (max abs diff = %g)", col_name, max_diff)

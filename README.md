@@ -23,9 +23,9 @@ res$ok        # TRUE / FALSE
 res$error     # error text when ok is FALSE
 res$output    # character vector of output lines
 res$text      # single output string
-res$data      # current dataset as a data frame (via haven)
+res$data      # dataset snapshot (reads via haven; must be called before the next command)
 
-s$data        # dataset snapshot without running another command
+s$data        # snapshot the current dataset via `quietly save` (clears Dodo's dirty flag)
 s$history     # commands sent in this session
 s$close()     # stop the Dodo REPL process
 ```
@@ -40,7 +40,7 @@ s$put(df)
 # or: dodo_put(s, df)
 ```
 
-A GitHub Actions workflow builds Dodo from source and runs the package tests
+A GitHub Actions workflow builds Dodo from source and runs `R CMD check`
 against the real binary.
 
 The existing `run_dodo()`, `run_do_string()`, `run_oracle_case()`,

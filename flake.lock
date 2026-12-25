@@ -1,0 +1,86 @@
+{
+  "nodes": {
+    "dodo": {
+      "inputs": {
+        "flake-utils": [
+          "flake-utils"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798222987,
+        "narHash": "sha256-mZnBs3HDCXwpEgm5sjLnneDqbjXcNpsG5TjIi19QTtk=",
+        "owner": "b-rodrigues",
+        "repo": "dodo",
+        "rev": "562d949b256e82a3148892a7af519072851c4a89",
+        "type": "github"
+      },
+      "original": {
+        "owner": "b-rodrigues",
+        "ref": "main",
+        "repo": "dodo",
+        "type": "github"
+      }
+    },
+    "flake-utils": {
+      "inputs": {
+        "systems": "systems"
+      },
+      "locked": {
+        "lastModified": 1794427683,
+        "narHash": "sha256-o7ey9gEilsxaifqJWnBDlYSKbNWYQYtKwDyXeZU2kaU=",
+        "owner": "numtide",
+        "repo": "flake-utils",
+        "rev": "cd489559845d81f673a12885576016c65cbe9363",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "flake-utils",
+        "type": "github"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1797967353,
+        "narHash": "sha256-vqystobembvvbPlFItCrpyAbez+6Sk4gZBnHHeDBQHw=",
+        "owner": "rstats-on-nix",
+        "repo": "nixpkgs",
+        "rev": "47096968a881e0e52d463255adec67490dd0b1b8",
+        "type": "github"
+      },
+      "original": {
+        "owner": "rstats-on-nix",
+        "ref": "2026-12-22",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "dodo": "dodo",
+        "flake-utils": "flake-utils",
+        "nixpkgs": "nixpkgs"
+      }
+    },
+    "systems": {
+      "locked": {
+        "lastModified": 1791244623,
+        "narHash": "sha256-uuanbkFk8a313Zfrxdcz8Us/yQtaxNnKJtX8v0ZPpd8=",
+        "owner": "nix-systems",
+        "repo": "default",
+        "rev": "d36eeed142f88b5a636f2e3856a53c61654cf29b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-systems",
+        "repo": "default",
+        "type": "github"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

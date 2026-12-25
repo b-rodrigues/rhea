@@ -85,3 +85,34 @@ test_that("run_oracle_case() runs a fixture in an isolated workdir", {
   out <- haven::read_dta(file.path(res$workdir, "out.dta"))
   expect_equal(as.numeric(out$x), c(2, 4, 6))
 })
+
+test_that("compare_dta() reports type mismatches, value labels, and tolerance", {
+  p1 <- tempfile(fileext = ".dta")
+  p2 <- tempfile(fileext = ".dta")
+  on.exit(unlink(c(p1, p2)), add = TRUE)
+
+  haven::write_dta(data.frame(x = c(1, 2)), p1)
+  haven::write_dta(data.frame(x = c("1", "2"), stringsAsFactors = FALSE), p2)
+  diffs_type <- compare_dta(p1, p2)
+  expect_true(any(grepl("Column types differ", diffs_type)))
+
+  v1 <- haven::labelled(c(1, 2), labels = c(no = 1, yes = 2))
+  v2 <- haven::labelled(c(1, 2), labels = c(false = 1, true = 2))
+  haven::write_dta(data.frame(x = v1), p1)
+  haven::write_dta(data.frame(x = v2), p2)
+  diffs_lab <- compare_dta(p1, p2)
+  expect_true(any(grepl("Value labels differ for 'x':", diffs_lab)))
+
+  haven::write_dta(data.frame(x = c(1.0, 2.0)), p1)
+  haven::write_dta(data.frame(x = c(1.001, 2.0)), p2)
+  expect_length(compare_dta(p1, p2, tolerance = 0.01), 0L)
+  expect_true(any(grepl("beyond tolerance", compare_dta(p1, p2, tolerance = 1e-4))))
+})
+
+test_that("run_do_string() handles usernames containing spaces", {
+  skip_if_no_dodo()
+  res <- run_do_string("display c(username)", username = "jane doe", quiet = FALSE)
+  on.exit(unlink(res$workdir, recursive = TRUE), add = TRUE)
+  expect_equal(res$status, 0L)
+  expect_match(res$stdout, "jane doe")
+})

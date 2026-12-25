@@ -5,7 +5,7 @@ on:
   pull_request:
 
 jobs:
-  test:
+  R-CMD-check:
     runs-on: ubuntu-latest
     env:
       DODO_BIN: ${{ github.workspace }}/dodo/target/debug/dodo
@@ -33,9 +33,9 @@ jobs:
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           extra-packages: |
-            any::pkgload
             any::rcmdcheck
           needs: check
 
-      - name: Run rhea tests against Dodo
-        run: Rscript -e 'testthat::test_local(".", reporter = "summary")'
+      - name: Run R CMD check against Dodo
+        run: |
+          Rscript -e 'rcmdcheck::rcmdcheck(args = c("--no-manual"), error_on = "warning")'

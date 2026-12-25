@@ -4,10 +4,14 @@ new_test_session <- function() {
 }
 
 test_that("dodo_session() validates inputs and prints useful metadata", {
-  skip_if_no_dodo()
-
   expect_error(dodo_session(binary = tempfile("missing-dodo-")),
                "Dodo binary not found")
+  expect_error(dodo_session(binary = NA_character_), "single non-empty")
+
+  skip_if_no_dodo()
+  expect_error(dodo_session(timeout = 0), "positive finite")
+  expect_error(dodo_session(timeout = NA_real_), "positive finite")
+  expect_error(dodo_session(workdir = NA_character_), "single non-empty")
 
   session <- dodo_session(workdir = tempfile("rhea-session-"))
   on.exit(dodo_close(session), add = TRUE)
@@ -64,9 +68,10 @@ test_that("session state persists between commands and errors are captured", {
 test_that("session$cmd() rejects invalid commands", {
   session <- new_test_session()
   on.exit(dodo_close(session), add = TRUE)
-  expect_error(session$cmd(1), "single character string")
+  expect_error(session$cmd(1), "single non-NA character string")
+  expect_error(session$cmd(NA_character_), "single non-NA character string")
   expect_error(session$cmd(c("display 1", "display 2")),
-               "single character string")
+               "single non-NA character string")
 })
 
 test_that("session$data is NULL before data is loaded", {
@@ -106,6 +111,56 @@ test_that("session$put() and dodo_put() load R data frames into the session", {
 test_that("dodo_close() stops the session process", {
   session <- new_test_session()
   on.exit(dodo_close(session), add = TRUE)
+  r1 <- session$cmd("clear\nset obs 2\ngen x = 1")
   expect_invisible(dodo_close(session))
   expect_null(session@state$process)
+  expect_error(r1$data, "session is closed")
+  expect_error(session$data, "session is closed")
+  expect_error(session$cmd("display 1"), "session is closed")
+  expect_null(session@state$process)
+})
+
+test_that("res$data rejects stale results after subsequent commands", {
+  session <- new_test_session()
+  on.exit(dodo_close(session), add = TRUE)
+
+  r1 <- session$cmd("clear\nset obs 2\ngen x = 1")
+  session$cmd("replace x = 99")
+  expect_error(r1$data, "subsequent commands")
+  expect_equal(as.numeric(dodo_data(session)$x), c(99, 99))
+})
+
+test_that("session$data and session$put() work after cd without leaking snapshots", {
+  session <- new_test_session()
+  on.exit({
+    dodo_close(session)
+    unlink(session$workdir, recursive = TRUE)
+  }, add = TRUE)
+
+  subdir <- file.path(session$workdir, "sub")
+  dir.create(subdir, recursive = TRUE)
+  session$cmd("cd sub")
+
+  rp <- session$put(data.frame(a = c(10, 20)), name = "nested/in.dta")
+  expect_true(rp$ok)
+  expect_equal(as.numeric(session$data$a), c(10, 20))
+  expect_length(list.files(subdir, pattern = "__rhea_snapshot_"), 0L)
+
+  expect_error(session$put(data.frame(a = 1), name = 'bad"name.dta'),
+               "quotes or newlines")
+})
+
+test_that("session$cmd('exit') closes cleanly and timeouts report cleanly", {
+  session <- new_test_session()
+  on.exit(dodo_close(session), add = TRUE)
+  re <- session$cmd("exit")
+  expect_true(re$ok)
+  expect_null(session@state$process)
+  expect_true(isTRUE(session@state$closed))
+
+  skip_if_no_dodo()
+  short <- dodo_session(workdir = tempfile("rhea-timeout-"), timeout = 0.5)
+  on.exit(dodo_close(short), add = TRUE)
+  expect_error(short$cmd("if 1 {"), "Timed out waiting for Dodo command")
+  expect_null(short@state$process)
 })

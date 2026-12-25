@@ -1,0 +1,6 @@
+^\.github$
+^flake\.nix$
+^flake\.lock$
+^README\.md$
+^.*\.Rproj$
+^\.Rproj\.user$
